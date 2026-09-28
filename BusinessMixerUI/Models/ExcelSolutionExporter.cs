@@ -1,6 +1,9 @@
-﻿using ClosedXML.Excel;
+﻿using System;
+using System.IO;
+using System.Linq;
+using ClosedXML.Excel;
 
-namespace BusinessMixer;
+namespace BusinessMixerUI;
 
 public class ExcelSolutionExporter
 {
@@ -80,7 +83,7 @@ public class ExcelSolutionExporter
         AddMetadataSheet(workbook);
 
         workbook.SaveAs(filePath);
-        Console.WriteLine($"✓ Eksport widoku administratora zapisany: {filePath}");
+        /*Console.WriteLine($"✓ Eksport widoku administratora zapisany: {filePath}");*/
     }
 
     #endregion
@@ -163,6 +166,8 @@ public class ExcelSolutionExporter
 
             // Dostosuj szerokość kolumn
             worksheet.Columns().AdjustToContents();
+            worksheet.Column(1).Width = 15;
+            
         }
 
         // Dodaj arkusz z metadanymi
@@ -244,6 +249,7 @@ public class ExcelSolutionExporter
 
             // Dostosuj szerokość kolumn
             worksheet.Columns().AdjustToContents();
+            worksheet.Column(1).Width = 15;
         }
 
         // Dodaj arkusz z metadanymi

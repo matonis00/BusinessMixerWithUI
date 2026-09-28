@@ -1,14 +1,20 @@
-﻿using System.Text.Json;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace BusinessMixer;
+namespace BusinessMixerUI;
 
 public class MixerConfiguration
 {
     public List<Participant> Participants { get; set; } = new();
     public int TableSize { get; set; }
     public int NumberOfRounds { get; set; }
-        
+
+    public bool AutoForbidSameCompany { get; set; } = true;
+    
     [JsonIgnore]
     public HashSet<(int, int)> ForbiddenPairs { get; set; } = new();
     
@@ -55,9 +61,7 @@ public class MixerConfiguration
             }
         }
     }
-    
-        
-    public bool AutoForbidSameCompany { get; set; } = true;
+
 
     public void AddForbiddenPair(int participantId1, int participantId2)
     {

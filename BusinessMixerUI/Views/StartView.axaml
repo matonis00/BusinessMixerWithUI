@@ -1,9 +1,69 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-        x:Class="BusinessMixerUI.Views.StartView"
-        Title="StartView">
-    Welcome to Avalonia!
-</Window>
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:BusinessMixerUI.ViewModels"
+             x:Class="BusinessMixerUI.Views.StartView"
+             x:DataType="vm:StartViewModel">
+
+    <Grid RowDefinitions="Auto, *, Auto" Margin="30">
+        
+        <!-- Logo i nagłówek na górze -->
+        <StackPanel Grid.Row="0" 
+                    HorizontalAlignment="Center" 
+                    Spacing="20"
+                    Margin="0,0,0,0">
+            
+            <!-- Logo -->
+            <Image Source="/Assets/app_logo.png" 
+                   Width="256" 
+                   Height="256"
+                   HorizontalAlignment="Center" />
+            
+            <!-- Tytuł -->
+            <TextBlock Text="BUSINESS MIXER"
+                       FontSize="48"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center"
+                       Foreground="#2E86DE" />
+            
+            <TextBlock Text="Inteligentne miksowanie uczestników"
+                       FontSize="18"
+                       HorizontalAlignment="Center"
+                       Foreground="#636E72" />
+        </StackPanel>
+
+        <!-- Przycisk Mixuj wycentrowany -->
+        <StackPanel Grid.Row="1" 
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Spacing="30">
+            
+            <Button Content="🎯 Mixuj"
+                    Command="{Binding StartMixingCommand}"
+                    Width="280"
+                    Height="70"
+                    FontSize="24"
+                    FontWeight="Bold"
+                    Background="#2E86DE"
+                    Foreground="White"
+                    CornerRadius="12"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"/>
+            
+        </StackPanel>
+
+        <!-- Przycisk Quit na dole -->
+        <Button Grid.Row="2"
+                Content="Quit"
+                Command="{Binding QuitCommand}"
+                HorizontalAlignment="Center"
+                Width="200"
+                Height="50"
+                FontSize="16"
+                Background="#DFE6E9"
+                Foreground="#2D3436"
+                CornerRadius="8"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"/>
+    </Grid>
+
+</UserControl>

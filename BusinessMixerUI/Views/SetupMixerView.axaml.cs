@@ -4,7 +4,7 @@ using Avalonia.Markup.Xaml;
 
 namespace BusinessMixerUI.Views;
 
-public partial class SetupMixerView : Window
+public partial class SetupMixerView : UserControl
 {
     public SetupMixerView()
     {

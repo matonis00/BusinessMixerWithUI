@@ -1,4 +1,4 @@
-﻿namespace BusinessMixer;
+﻿namespace BusinessMixerUI;
 
 public class SolverStrategy
 {

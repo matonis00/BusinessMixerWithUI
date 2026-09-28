@@ -1,5 +1,6 @@
-﻿namespace BusinessMixer;
+﻿using System.Collections.Generic;
 
+namespace BusinessMixerUI;
 public class ValidationResult
 {
     public bool IsValid { get; set; }
@@ -14,7 +15,7 @@ public class ValidationResult
         Statistics = new Dictionary<string, int>();
     }
 
-    public void Print()
+    /*public void Print()
     {
         Console.WriteLine("\n=== WYNIK WALIDACJI ===\n");
         
@@ -61,5 +62,5 @@ public class ValidationResult
                 Console.WriteLine($"  • {stat.Key}: {stat.Value}");
             }
         }
-    }
+    }*/
 }

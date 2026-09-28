@@ -1,10 +1,8 @@
-﻿using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
+﻿using Avalonia.Controls;
 
 namespace BusinessMixerUI.Views;
 
-public partial class StartView : Window
+public partial class StartView : UserControl
 {
     public StartView()
     {

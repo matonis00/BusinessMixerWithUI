@@ -1,4 +1,7 @@
-﻿namespace BusinessMixer;
+﻿using System;
+using System.Collections.Generic;
+
+namespace BusinessMixerUI;
 
 public class AdaptiveMixerSolver
 {

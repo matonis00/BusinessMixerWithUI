@@ -1,9 +1,423 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-        x:Class="BusinessMixerUI.Views.MixingView"
-        Title="MixingView">
-    Welcome to Avalonia!
-</Window>
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:BusinessMixerUI.ViewModels"
+             x:Class="BusinessMixerUI.Views.MixingView"
+             x:DataType="vm:MixingViewModel">
+
+    <Grid RowDefinitions="Auto, Auto, Auto, *, Auto" Margin="30">
+        
+        <!-- Nagłówek -->
+        <TextBlock Grid.Row="0" 
+                   Text="Miksowanie uczestników"
+                   FontSize="32"
+                   FontWeight="Bold"
+                   Margin="0,0,0,30" />
+
+        <!-- Przycisk Mix -->
+        <Button Grid.Row="1"
+                Content="{Binding MixButtonText}"
+                Command="{Binding MixCommand}"
+                Width="250"
+                Height="60"
+                FontSize="18"
+                FontWeight="Bold"
+                Background="#3498DB"
+                Foreground="White"
+                CornerRadius="8"
+                HorizontalAlignment="Center"
+                IsEnabled="{Binding CanMix}"
+                Margin="0,0,0,20" 
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"/>
+
+        <!-- Animacja ładowania podczas obliczeń -->
+        <Border Grid.Row="2"
+                Background="#EBF5FB"
+                BorderBrush="#3498DB"
+                BorderThickness="2"
+                CornerRadius="8"
+                Padding="20"
+                Margin="0,0,0,20"
+                IsVisible="{Binding IsCalculating}">
+            <StackPanel Spacing="15" HorizontalAlignment="Center">
+                <TextBlock Text="⏳ Trwa miksowanie uczestników..."
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Foreground="#2C3E50"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="Solver przeszukuje możliwe kombinacje..."
+                           FontSize="14"
+                           Foreground="#7F8C8D"
+                           HorizontalAlignment="Center" />
+                <ProgressBar IsIndeterminate="True"
+                             Height="8"
+                             Width="300"
+                             Foreground="#3498DB"
+                             Margin="0,10,0,0" />
+            </StackPanel>
+        </Border>
+
+        <!-- Status eksportu -->
+        <Border Grid.Row="2"
+                Background="#D5F4E6"
+                BorderBrush="#27AE60"
+                BorderThickness="2"
+                CornerRadius="8"
+                Padding="20"
+                Margin="0,0,0,20"
+                IsVisible="{Binding IsExporting}">
+            <StackPanel Spacing="15" HorizontalAlignment="Center">
+                <TextBlock Text="{Binding ExportStatus}"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Foreground="#1E8449"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap" />
+                <ProgressBar IsIndeterminate="True"
+                             Height="8"
+                             Width="300"
+                             Foreground="#27AE60" />
+            </StackPanel>
+        </Border>
+
+        <!-- Wynik miksowania -->
+        <ScrollViewer Grid.Row="3" 
+                      VerticalScrollBarVisibility="Auto"
+                      IsVisible="{Binding HasResult}">
+            <StackPanel Spacing="20">
+                
+                <!-- Status główny -->
+                <Border Background="{Binding StatusBackgroundColor}"
+                        CornerRadius="10"
+                        Padding="20">
+                    <Grid ColumnDefinitions="Auto, *" RowDefinitions="Auto, Auto">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
+                                   Text="{Binding StatusText}"
+                                   FontSize="24"
+                                   FontWeight="Bold"
+                                   Foreground="White"
+                                   Margin="0,0,0,10" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
+                                   Text="{Binding StatusMessage}"
+                                   FontSize="16"
+                                   Foreground="White"
+                                   TextWrapping="Wrap" />
+                    </Grid>
+                </Border>
+
+                <!-- Statystyki w kafelkach -->
+                <StackPanel Spacing="15" IsVisible="{Binding IsSuccess}">
+                    <TextBlock Text="📊 Statystyki rozwiązania" 
+                               FontSize="20" 
+                               FontWeight="Bold"
+                               Foreground="#2C3E50" />
+                    
+                    <!-- Wiersz 1: Podstawowe informacje -->
+                    <Grid ColumnDefinitions="*, *, *" ColumnSpacing="15">
+                        <!-- Czas -->
+                        <Border Grid.Column="0" 
+                                Background="#E8F8F5" 
+                                BorderBrush="#1ABC9C"
+                                BorderThickness="2"
+                                CornerRadius="8" 
+                                Padding="15">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="⏱️ Czas obliczeń" 
+                                           FontSize="12"
+                                           Foreground="#7F8C8D"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding SolveTime}" 
+                                           FontSize="24"
+                                           FontWeight="Bold"
+                                           Foreground="#16A085" />
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Uczestnicy -->
+                        <Border Grid.Column="1" 
+                                Background="#EBF5FB" 
+                                BorderBrush="#3498DB"
+                                BorderThickness="2"
+                                CornerRadius="8" 
+                                Padding="15">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="👥 Uczestnicy" 
+                                           FontSize="12"
+                                           Foreground="#7F8C8D"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding ParticipantsCount}" 
+                                           FontSize="24"
+                                           FontWeight="Bold"
+                                           Foreground="#2874A6" />
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Rundy -->
+                        <Border Grid.Column="2" 
+                                Background="#F4ECF7" 
+                                BorderBrush="#9B59B6"
+                                BorderThickness="2"
+                                CornerRadius="8" 
+                                Padding="15">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="🔄 Rundy" 
+                                           FontSize="12"
+                                           Foreground="#7F8C8D"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding RoundsCount}" 
+                                           FontSize="24"
+                                           FontWeight="Bold"
+                                           Foreground="#7D3C98" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Wiersz 2: Statystyki spotkań -->
+                    <Grid ColumnDefinitions="*, *, *" ColumnSpacing="15">
+                        <!-- Średnia liczba stolików -->
+                        <Border Grid.Column="0" 
+                                Background="#FEF5E7" 
+                                BorderBrush="#F39C12"
+                                BorderThickness="2"
+                                CornerRadius="8" 
+                                Padding="15">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="🪑 Stolików/runda" 
+                                           FontSize="12"
+                                           Foreground="#7F8C8D"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding TablesPerRound}" 
+                                           FontSize="24"
+                                           FontWeight="Bold"
+                                           Foreground="#D68910" />
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Unikalne spotkania -->
+                        <Border Grid.Column="1" 
+                                Background="#E8F6F3" 
+                                BorderBrush="#17A589"
+                                BorderThickness="2"
+                                CornerRadius="8" 
+                                Padding="15">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="🤝 Unikalne spotkania" 
+                                           FontSize="12"
+                                           Foreground="#7F8C8D"
+                                           FontWeight="SemiBold" />
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <TextBlock Text="{Binding UniqueMeetings}" 
+                                               FontSize="24"
+                                               FontWeight="Bold"
+                                               Foreground="#138D75" />
+                                    <TextBlock Text="/" 
+                                               FontSize="18"
+                                               VerticalAlignment="Bottom"
+                                               Foreground="#7F8C8D"
+                                               Margin="0,0,0,2" />
+                                    <TextBlock Text="{Binding TotalPossibleMeetings}" 
+                                               FontSize="18"
+                                               VerticalAlignment="Bottom"
+                                               Foreground="#7F8C8D"
+                                               Margin="0,0,0,2" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Pokrycie -->
+                        <Border Grid.Column="2" 
+                                Background="#D5F4E6" 
+                                BorderBrush="#27AE60"
+                                BorderThickness="2"
+                                CornerRadius="8" 
+                                Padding="15">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="📈 Pokrycie" 
+                                           FontSize="12"
+                                           Foreground="#7F8C8D"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding CoveragePercentage}" 
+                                           FontSize="24"
+                                           FontWeight="Bold"
+                                           Foreground="#1E8449" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Powtórzenia -->
+                    <Border Background="#FADBD8"
+                            BorderBrush="#E74C3C"
+                            BorderThickness="2"
+                            CornerRadius="8"
+                            Padding="15">
+                        <Grid ColumnDefinitions="Auto, *">
+                            <TextBlock Grid.Column="0"
+                                       Text="⚠️"
+                                       FontSize="32"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,15,0" />
+                            <StackPanel Grid.Column="1" Spacing="5">
+                                <TextBlock Text="Powtórzone spotkania" 
+                                           FontSize="14"
+                                           Foreground="#7F8C8D"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding RepeatedMeetings}" 
+                                           FontSize="28"
+                                           FontWeight="Bold"
+                                           Foreground="#C0392B" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- Podgląd rozmieszczenia -->
+                <StackPanel Spacing="10" IsVisible="{Binding IsSuccess}">
+                    <TextBlock Text="👁️ Podgląd rozmieszczenia" 
+                               FontSize="20" 
+                               FontWeight="Bold"
+                               Foreground="#2C3E50" />
+                    
+                    <Border Background="#F8F9FA"
+                            BorderBrush="#BDC3C7"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="15">
+                        <TextBlock Text="{Binding ArrangementPreview}"
+                                   FontFamily="Consolas, Courier New, monospace"
+                                   FontSize="13"
+                                   Foreground="#2C3E50"
+                                   TextWrapping="Wrap" />
+                    </Border>
+                </StackPanel>
+
+                <!-- Przyciski eksportu -->
+                <StackPanel Spacing="15" IsVisible="{Binding IsSuccess}">
+                    <TextBlock Text="💾 Eksportuj wyniki" 
+                               FontSize="20" 
+                               FontWeight="Bold"
+                               Foreground="#2C3E50" />
+                    
+                    <Grid ColumnDefinitions="*, *, *" ColumnSpacing="0">
+                        <!-- Excel -->
+                        <Button Grid.Column="0"
+                                Command="{Binding ExportToExcelCommand}"
+                                Height="70"
+                                Width="220"
+                                Background="#27AE60"
+                                Foreground="White"
+                                CornerRadius="8"
+                                IsEnabled="{Binding !IsExporting}"
+                                HorizontalAlignment="Left">
+                            <StackPanel Spacing="8" HorizontalAlignment="Center">
+                                <TextBlock Text="📊" 
+                                           FontSize="28" 
+                                           HorizontalAlignment="Center" />
+                                <TextBlock Text="Export to Excel" 
+                                           FontSize="14" 
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           TextAlignment="Center" />
+                                <TextBlock Text="3 pliki .xlsx" 
+                                           FontSize="10" 
+                                           Opacity="0.9"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        
+                        <!-- Word -->
+                        <Button Grid.Column="1"
+                                Command="{Binding ExportToWordCommand}"
+                                Height="70"
+                                Width="220"
+                                Background="#2980B9"
+                                Foreground="White"
+                                CornerRadius="8"
+                                IsEnabled="{Binding !IsExporting}"
+                                HorizontalAlignment="Center">
+                            <StackPanel Spacing="8" HorizontalAlignment="Center">
+                                <TextBlock Text="📝" 
+                                           FontSize="28" 
+                                           HorizontalAlignment="Center" />
+                                <TextBlock Text="Export to Word" 
+                                           FontSize="14" 
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           TextAlignment="Center" />
+                                <TextBlock Text="3 pliki .docx" 
+                                           FontSize="10" 
+                                           Opacity="0.9"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        
+                        <!-- JSON -->
+                        <Button Grid.Column="2"
+                                Command="{Binding ExportToJsonCommand}"
+                                Height="70"
+                                Width="220"
+                                Background="#8E44AD"
+                                Foreground="White"
+                                CornerRadius="8"
+                                IsEnabled="{Binding !IsExporting}"
+                                HorizontalAlignment="Right">
+                            <StackPanel Spacing="8" HorizontalAlignment="Center">
+                                <TextBlock Text="📄" 
+                                           FontSize="28" 
+                                           HorizontalAlignment="Center" />
+                                <TextBlock Text="Export to JSON" 
+                                           FontSize="14" 
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           TextAlignment="Center" />
+                                <TextBlock Text="1 plik .json" 
+                                           FontSize="10" 
+                                           Opacity="0.9"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Przyciski nawigacji -->
+        <Grid Grid.Row="4" ColumnDefinitions="*, *" Margin="0,20,0,0">
+            <Button Grid.Column="0"
+                    Content="← Back"
+                    Command="{Binding BackCommand}"
+                    Width="150"
+                    Height="45"
+                    FontSize="16"
+                    HorizontalAlignment="Left"
+                    Background="#95A5A6"
+                    Foreground="White"
+                    CornerRadius="8" 
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"/>
+            
+            <Button Grid.Column="1"
+                    Content="Quit"
+                    Command="{Binding QuitCommand}"
+                    Width="150"
+                    Height="45"
+                    FontSize="16"
+                    HorizontalAlignment="Right"
+                    Background="#E74C3C"
+                    Foreground="White"
+                    CornerRadius="8" 
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    IsVisible="{Binding HasResult}"/>
+        </Grid>
+
+    </Grid>
+
+</UserControl>

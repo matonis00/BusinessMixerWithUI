@@ -1,6 +1,8 @@
-﻿using System.Text.Json;
+﻿using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
 
-namespace BusinessMixer;
+namespace BusinessMixerUI;
 
 public class MixerSolution
 {
@@ -61,7 +63,7 @@ public class MixerSolution
         return JsonSerializer.Deserialize<MixerSolution>(jsonString, options);
     }
         
-    public void PrintSolution(MixerConfiguration config)
+    /*public void PrintSolution(MixerConfiguration config)
     {
         if (!Success)
         {
@@ -85,5 +87,5 @@ public class MixerSolution
             }
             Console.WriteLine();
         }
-    }
+    }*/
 }

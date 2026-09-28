@@ -1,6 +1,9 @@
-﻿using Google.OrTools.Sat;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using Google.OrTools.Sat;
 
-namespace BusinessMixer;
+namespace BusinessMixerUI;
 
 public class BusinessMixerSolver
 {

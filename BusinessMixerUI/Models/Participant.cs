@@ -1,4 +1,4 @@
-﻿namespace BusinessMixer;
+﻿namespace BusinessMixerUI;
 
 public class Participant(int id, string firstName, string lastName, string company = "", string position = "")
 {
