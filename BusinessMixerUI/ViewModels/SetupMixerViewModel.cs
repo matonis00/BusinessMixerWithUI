@@ -75,6 +75,12 @@ public partial class SetupMixerViewModel : ViewModelBase
             _navigationService.Configuration.TableSize = TableSize;
             _navigationService.Configuration.NumberOfRounds = NumberOfRounds;
             _navigationService.Configuration.AutoForbidSameCompany = AvoidSameFirms;
+
+            // Jedyne miejsce generowania par z tej samej firmy
+            if (AvoidSameFirms)
+                _navigationService.Configuration.GenerateForbiddenPairsFromCompanies();
+            else
+                _navigationService.Configuration.RemoveForbiddenPairsFromCompanies();
         }
 
         _navigationService.NavigateToForbiddenPairs();

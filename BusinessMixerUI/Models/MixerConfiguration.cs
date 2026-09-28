@@ -14,19 +14,19 @@ public class MixerConfiguration
     public int NumberOfRounds { get; set; }
 
     public bool AutoForbidSameCompany { get; set; } = true;
-    
+
     [JsonIgnore]
     public HashSet<(int, int)> ForbiddenPairs { get; set; } = new();
-    
+
     [JsonIgnore]
     public HashSet<(int, int)> NeededPairs { get; set; } = new();
-    
-    
+
+
     // Dla serializacji JSON
-    public List<int[]> ForbiddenPairsList 
-    { 
+    public List<int[]> ForbiddenPairsList
+    {
         get => ForbiddenPairs.Select(p => new int[] { p.Item1, p.Item2 }).ToList();
-        set 
+        set
         {
             ForbiddenPairs = new HashSet<(int, int)>();
             if (value != null)
@@ -41,12 +41,12 @@ public class MixerConfiguration
             }
         }
     }
-    
+
     // Dla serializacji JSON
-    public List<int[]> NeededPairsList 
-    { 
+    public List<int[]> NeededPairsList
+    {
         get => NeededPairs.Select(p => new int[] { p.Item1, p.Item2 }).ToList();
-        set 
+        set
         {
             NeededPairs = new HashSet<(int, int)>();
             if (value != null)
@@ -63,24 +63,55 @@ public class MixerConfiguration
     }
 
 
+    // Pary są zawsze przechowywane jako (min, max)
+    public static (int, int) NormalizePair(int participantId1, int participantId2)
+    {
+        return (Math.Min(participantId1, participantId2), Math.Max(participantId1, participantId2));
+    }
+
     public void AddForbiddenPair(int participantId1, int participantId2)
     {
-        int min = Math.Min(participantId1, participantId2);
-        int max = Math.Max(participantId1, participantId2);
-        ForbiddenPairs.Add((min, max));
+        // Para z samą sobą czyniłaby model niespełnialnym
+        if (participantId1 == participantId2) return;
+        ForbiddenPairs.Add(NormalizePair(participantId1, participantId2));
     }
-    
+
     public void AddNeededPairs(int participantId1, int participantId2)
     {
-        int min = Math.Min(participantId1, participantId2);
-        int max = Math.Max(participantId1, participantId2);
-        NeededPairs.Add((min, max));
+        if (participantId1 == participantId2) return;
+        NeededPairs.Add(NormalizePair(participantId1, participantId2));
+    }
+
+    public bool RemoveForbiddenPair(int participantId1, int participantId2)
+    {
+        return ForbiddenPairs.Remove(NormalizePair(participantId1, participantId2));
+    }
+
+    public bool RemoveNeededPair(int participantId1, int participantId2)
+    {
+        return NeededPairs.Remove(NormalizePair(participantId1, participantId2));
     }
 
     public void GenerateForbiddenPairsFromCompanies()
     {
         if (!AutoForbidSameCompany) return;
 
+        foreach (var (id1, id2) in GetSameCompanyPairs())
+        {
+            AddForbiddenPair(id1, id2);
+        }
+    }
+
+    public void RemoveForbiddenPairsFromCompanies()
+    {
+        foreach (var (id1, id2) in GetSameCompanyPairs())
+        {
+            RemoveForbiddenPair(id1, id2);
+        }
+    }
+
+    private IEnumerable<(int, int)> GetSameCompanyPairs()
+    {
         var participantsByCompany = Participants
             .Where(p => !string.IsNullOrEmpty(p.Company))
             .GroupBy(p => p.Company);
@@ -92,31 +123,31 @@ public class MixerConfiguration
             {
                 for (int j = i + 1; j < companyParticipants.Count; j++)
                 {
-                    AddForbiddenPair(companyParticipants[i].Id, companyParticipants[j].Id);
+                    yield return (companyParticipants[i].Id, companyParticipants[j].Id);
                 }
             }
         }
     }
-    
+
     public static MixerConfiguration LoadFromExcel(
-        string filePath, 
-        int tableSize, 
+        string filePath,
+        int tableSize,
         int numberOfRounds,
         bool autoForbidSameCompany = true)
     {
         return ExcelConfigurationLoader.LoadFromExcel(
-            filePath, 
-            tableSize, 
-            numberOfRounds, 
+            filePath,
+            tableSize,
+            numberOfRounds,
             autoForbidSameCompany
         );
     }
-    
+
     public void SaveToExcel(string filePath, bool includeMetadata = true)
     {
         ExcelConfigurationLoader.SaveConfigurationToExcel(this, filePath, includeMetadata);
     }
-    
+
     public static MixerConfiguration LoadFromJson(string filePath)
     {
         string jsonString = File.ReadAllText(filePath);
@@ -125,7 +156,8 @@ public class MixerConfiguration
             PropertyNameCaseInsensitive = true,
             WriteIndented = true
         };
-        return JsonSerializer.Deserialize<MixerConfiguration>(jsonString, options);
+        return JsonSerializer.Deserialize<MixerConfiguration>(jsonString, options)
+            ?? throw new InvalidDataException($"Plik nie zawiera konfiguracji: {filePath}");
     }
 
     public void SaveToJson(string filePath)

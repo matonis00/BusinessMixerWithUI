@@ -162,16 +162,16 @@ public class SolutionValidator
         // Sprawdź pary spotykające się więcej niż raz
         int repeatedPairsCount = 0;
         int totalExtraMeetings = 0;
-    
+
         foreach (var kvp in pairMeetings.Where(kv => kv.Value.Count > 1))
         {
             repeatedPairsCount++;
             totalExtraMeetings += kvp.Value.Count - 1;
-        
+
             var p1Name = _config.Participants[kvp.Key.Item1].FirstName + " " + _config.Participants[kvp.Key.Item1].LastName;
             var p2Name = _config.Participants[kvp.Key.Item2].FirstName + " " + _config.Participants[kvp.Key.Item2].LastName;
             var rounds = string.Join(", ", kvp.Value);
-        
+
             result.Warnings.Add(
                 $"Para '{p1Name}' i '{p2Name}' spotyka się {kvp.Value.Count} razy (rundy: {rounds})"
             );
@@ -236,11 +236,11 @@ public class SolutionValidator
 
     public static ValidationResult ValidateFromFiles(string configPath, string solutionPath)
     {
+        // Zakazane pary (także z tej samej firmy) są zapisane w JSON konfiguracji
         var config = MixerConfiguration.LoadFromJson(configPath);
-        config.GenerateForbiddenPairsFromCompanies();
-        
+
         var solution = MixerSolution.LoadFromJson(solutionPath);
-        
+
         var validator = new SolutionValidator(config, solution);
         return validator.Validate();
     }

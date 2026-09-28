@@ -45,9 +45,22 @@
                     Foreground="White"
                     CornerRadius="8"
                     HorizontalAlignment="Left"
-                    Margin="0,10,0,0" 
+                    Margin="0,10,0,0"
                     HorizontalContentAlignment="Center"
                     VerticalContentAlignment="Center"/>
+
+            <!-- Błąd wczytywania -->
+            <Border Background="#FDEDEC"
+                    BorderBrush="#E74C3C"
+                    BorderThickness="2"
+                    CornerRadius="8"
+                    Padding="15"
+                    IsVisible="{Binding HasError}">
+                <TextBlock Text="{Binding ErrorMessage}"
+                           FontSize="14"
+                           Foreground="#C0392B"
+                           TextWrapping="Wrap" />
+            </Border>
         </StackPanel>
 
         <!-- Lista uczestników -->

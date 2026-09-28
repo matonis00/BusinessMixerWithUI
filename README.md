@@ -77,7 +77,9 @@ The app is a step-by-step wizard:
 5. **Needed pairs**: add pairs that must meet at least once.
 6. **Mixing**: run the solver, review the statistics and preview, then export.
 
-Solving can take a while. Each strategy attempt is limited to 300 s, and there are up to 4 attempts.
+Solving can take a while. Each strategy attempt is limited to 300 s, and there are up to 4 attempts. You can stop it at any time with **Anuluj**; the partial result is discarded.
+
+If the Excel file can't be loaded, the input screen shows the reason, for example a missing column, a file that is open in Excel, or a file that isn't `.xlsx`.
 
 ### Input Excel format
 
@@ -107,8 +109,23 @@ The app has no environment variables and no configuration files. You set everyth
 
 ## Tests, lint, formatting
 
-This repository doesn't have a test project, a linter or a formatter configuration yet.
-CI (`.github/workflows/ci.yml`) restores and builds in Release on every push and pull request to `master`.
+Unit tests (xUnit) are in `BusinessMixerUI.Tests/`. They cover the Excel loader, pair handling in `MixerConfiguration`, small solver runs (checked by `SolutionValidator`), cancellation, and the pair and input view models. They need no extra setup and run in about a second.
+
+```bash
+dotnet test BusinessMixerUI.sln
+dotnet test BusinessMixerUI.sln --filter "FullyQualifiedName~ExcelConfigurationLoaderTests"   # a single class
+```
+
+Code style is defined in `.editorconfig`, and whitespace formatting is enforced:
+
+```bash
+dotnet format BusinessMixerUI.sln --verify-no-changes   # check (as in CI)
+dotnet format BusinessMixerUI.sln                        # fix
+```
+
+Nullable warnings are treated as errors.
+
+CI (`.github/workflows/ci.yml`) runs on every push and pull request to `master`: a Release build, the tests, and the format check.
 
 ## Releasing a new version
 
@@ -147,6 +164,7 @@ BusinessMixerUI/
 ├── Models/                  # domain logic: config, Excel import, solver, exporters, validator
 ├── ViewModels/              # MVVM view models + NavigationService (wizard state)
 └── Views/                   # Avalonia XAML views (one per wizard step) + MainWindow
+BusinessMixerUI.Tests/       # xUnit tests (Models/, ViewModels/, TestData.cs helpers)
 ```
 
 ## Tech stack

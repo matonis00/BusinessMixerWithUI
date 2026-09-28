@@ -22,7 +22,7 @@ public class MixerSolution
         string jsonString = JsonSerializer.Serialize(this, options);
         File.WriteAllText(filePath, jsonString);
     }
-    
+
     public void SaveToExcel(MixerConfiguration config, string filePath, ExportType exportType = ExportType.All)
     {
         var exporter = new ExcelSolutionExporter(config, this);
@@ -51,7 +51,7 @@ public class MixerSolution
         ByRounds,
         All
     }
-    
+
     public static MixerSolution LoadFromJson(string filePath)
     {
         string jsonString = File.ReadAllText(filePath);
@@ -60,9 +60,10 @@ public class MixerSolution
             PropertyNameCaseInsensitive = true,
             WriteIndented = true
         };
-        return JsonSerializer.Deserialize<MixerSolution>(jsonString, options);
+        return JsonSerializer.Deserialize<MixerSolution>(jsonString, options)
+            ?? throw new InvalidDataException($"Plik nie zawiera rozwiązania: {filePath}");
     }
-        
+
     /*public void PrintSolution(MixerConfiguration config)
     {
         if (!Success)

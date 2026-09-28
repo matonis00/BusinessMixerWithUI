@@ -157,7 +157,7 @@ public class ExcelSolutionExporter
 
                 // Dodaj obramowanie grupy
                 worksheet.Range(startRow, 1, row - 1, 5).Style.Border.OutsideBorder = XLBorderStyleValues.Medium;
-                worksheet.Range(startRow, 1, row - 1, 5).Style.Fill.BackgroundColor = 
+                worksheet.Range(startRow, 1, row - 1, 5).Style.Fill.BackgroundColor =
                     roundIdx % 2 == 0 ? XLColor.White : XLColor.AliceBlue;
 
                 // Pusta linia między rundami
@@ -167,7 +167,7 @@ public class ExcelSolutionExporter
             // Dostosuj szerokość kolumn
             worksheet.Columns().AdjustToContents();
             worksheet.Column(1).Width = 15;
-            
+
         }
 
         // Dodaj arkusz z metadanymi
@@ -240,7 +240,7 @@ public class ExcelSolutionExporter
 
                 // Dodaj obramowanie grupy
                 worksheet.Range(startRow, 1, row - 1, 5).Style.Border.OutsideBorder = XLBorderStyleValues.Medium;
-                worksheet.Range(startRow, 1, row - 1, 5).Style.Fill.BackgroundColor = 
+                worksheet.Range(startRow, 1, row - 1, 5).Style.Fill.BackgroundColor =
                     tableIdx % 2 == 0 ? XLColor.White : XLColor.Honeydew;
 
                 // Pusta linia między stolikami
@@ -266,7 +266,7 @@ public class ExcelSolutionExporter
     private int FindTableForParticipant(int participantId, int roundIndex)
     {
         var round = _solution.Arrangement[roundIndex];
-        
+
         for (int tableIdx = 0; tableIdx < round.Count; tableIdx++)
         {
             if (round[tableIdx].Contains(participantId))

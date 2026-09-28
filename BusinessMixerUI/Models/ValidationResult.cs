@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 
 namespace BusinessMixerUI;
+
 public class ValidationResult
 {
     public bool IsValid { get; set; }

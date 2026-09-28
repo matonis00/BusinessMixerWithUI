@@ -44,23 +44,21 @@ public partial class ForbiddenPairsViewModel : ViewModelBase
 
     private void LoadExistingForbiddenPairs()
     {
-        // Wczytaj istniejące zakazane pary (np. z tej samej firmy)
+        // Wczytaj istniejące zakazane pary (pary z tej samej firmy generuje SetupMixerViewModel.Next)
         if (_navigationService.Configuration != null)
         {
-            _navigationService.Configuration.GenerateForbiddenPairsFromCompanies();
-            
             ForbiddenPairs.Clear();
             foreach (var (id1, id2) in _navigationService.Configuration.ForbiddenPairs)
             {
                 var p1 = _navigationService.Configuration.Participants.FirstOrDefault(p => p.Id == id1);
                 var p2 = _navigationService.Configuration.Participants.FirstOrDefault(p => p.Id == id2);
-                
+
                 if (p1 != null && p2 != null)
                 {
                     ForbiddenPairs.Add(new PairDisplay(id1, id2, $"{p1.FirstName} {p1.LastName}", $"{p2.FirstName} {p2.LastName}"));
                 }
             }
-            
+
             OnPropertyChanged(nameof(ForbiddenPairsCountText));
         }
     }
@@ -85,8 +83,8 @@ public partial class ForbiddenPairsViewModel : ViewModelBase
             $"{SelectedParticipant2.FirstName} {SelectedParticipant2.LastName}"
         );
 
-        if (!ForbiddenPairs.Any(p => 
-            (p.Id1 == display.Id1 && p.Id2 == display.Id2) || 
+        if (!ForbiddenPairs.Any(p =>
+            (p.Id1 == display.Id1 && p.Id2 == display.Id2) ||
             (p.Id1 == display.Id2 && p.Id2 == display.Id1)))
         {
             ForbiddenPairs.Add(display);
@@ -102,7 +100,7 @@ public partial class ForbiddenPairsViewModel : ViewModelBase
     private void RemoveRule(PairDisplay pair)
     {
         ForbiddenPairs.Remove(pair);
-        _navigationService.Configuration?.ForbiddenPairs.Remove((pair.Id1, pair.Id2));
+        _navigationService.Configuration?.RemoveForbiddenPair(pair.Id1, pair.Id2);
         OnPropertyChanged(nameof(ForbiddenPairsCountText));
     }
 

@@ -9,8 +9,8 @@ namespace BusinessMixerUI;
 public class ExcelConfigurationLoader
 {
     public static MixerConfiguration LoadFromExcel(
-        string filePath, 
-        int tableSize, 
+        string filePath,
+        int tableSize,
         int numberOfRounds,
         bool autoForbidSameCompany = true)
     {
@@ -26,14 +26,14 @@ public class ExcelConfigurationLoader
             AutoForbidSameCompany = autoForbidSameCompany
         };
 
-        using (var workbook = new XLWorkbook(filePath))
+        using (var workbook = OpenWorkbook(filePath))
         {
             // Pobierz pierwszy arkusz
             var worksheet = workbook.Worksheet(1);
-            
+
             // Znajdź zakres danych (zakładamy że są nagłówki w pierwszym wierszu)
             var range = worksheet.RangeUsed();
-            
+
             if (range == null)
             {
                 throw new InvalidOperationException("Arkusz jest pusty");
@@ -72,7 +72,7 @@ public class ExcelConfigurationLoader
             // Wczytaj uczestników (od wiersza 2)
             int participantId = 0;
             var seenNames = new HashSet<string>();
-            
+
             for (int row = 2; row <= range.RowCount(); row++)
             {
                 var firstName = worksheet.Cell(row, firstNameCol).GetString().Trim();
@@ -81,7 +81,7 @@ public class ExcelConfigurationLoader
                 var position = worksheet.Cell(row, positionCol).GetString().Trim();
 
                 // Pomiń puste wiersze
-                if (string.IsNullOrWhiteSpace(firstName) && 
+                if (string.IsNullOrWhiteSpace(firstName) &&
                     string.IsNullOrWhiteSpace(lastName))
                 {
                     continue;
@@ -100,7 +100,7 @@ public class ExcelConfigurationLoader
                 }
 
                 config.Participants.Add(new Participant(
-                    participantId++, 
+                    participantId++,
                     firstName,
                     lastName,
                     company,
@@ -110,8 +110,26 @@ public class ExcelConfigurationLoader
         }
 
         Console.WriteLine($"Wczytano {config.Participants.Count} uczestników z pliku Excel");
-        
+
         return config;
+    }
+
+    private static XLWorkbook OpenWorkbook(string filePath)
+    {
+        try
+        {
+            return new XLWorkbook(filePath);
+        }
+        catch (IOException)
+        {
+            // Np. plik otwarty w Excelu - obsługiwane wyżej
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidDataException(
+                "Plik nie jest poprawnym plikiem Excel (.xlsx). Obsługiwany jest tylko format .xlsx.", ex);
+        }
     }
 
     public static void SaveTemplateToExcel(string filePath, int sampleRows = 10)
@@ -133,7 +151,7 @@ public class ExcelConfigurationLoader
             headerRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
 
             // Przykładowe dane
-            string[] sampleFirstNames = { "Adam", "Anna", "Bartek", "Barbara", "Celina", "Czesław", 
+            string[] sampleFirstNames = { "Adam", "Anna", "Bartek", "Barbara", "Celina", "Czesław",
                 "Danuta", "Damian", "Ewa", "Edward", "Filip", "Filipina", "Grzegorz", "Gabriela",
                 "Henryk", "Hanna", "Irena", "Igor", "Joanna", "Jacek", "Kamila", "Krzysztof",
                 "Lidia", "Łukasz", "Maria", "Marek", "Natalia", "Norbert", "Olga", "Oskar",
@@ -146,10 +164,10 @@ public class ExcelConfigurationLoader
                 "Kozłowski", "Jankowski", "Mazur", "Kwiatkowski", "Krawczyk", "Piotrowski",
                 "Grabowski", "Nowakowski", "Pawłowski", "Michalski", "Adamczyk", "Dudek",
                 "Stępień", "Jaworski", "Górski", "Malinowski", "Rutkowski", "Witkowski" };
-            
-            
-            string[] samplePositions = { "Dyrektor", "Sprzedawca", "Kierownik", "Pracownik"};
-            
+
+
+            string[] samplePositions = { "Dyrektor", "Sprzedawca", "Kierownik", "Pracownik" };
+
             // Generowanie firm - 50 firm (150/3 = 50, aby średnio 3 osoby były z jednej firmy)
             // Ale chcemy 2/6, więc potrzebujemy około 50 firm
             var sampleCompanies = new List<string>();
@@ -157,22 +175,22 @@ public class ExcelConfigurationLoader
             {
                 sampleCompanies.Add($"Firma_{i:D3}");
             }
-            
-            
+
+
             int companyIndex = 0;
             for (int i = 0; i < sampleRows; i++)
-            {   
+            {
                 worksheet.Cell(i + 2, 1).Value = sampleFirstNames[i % sampleFirstNames.Length];
                 worksheet.Cell(i + 2, 2).Value = sampleLastNames[i % sampleLastNames.Length];
                 worksheet.Cell(i + 2, 3).Value = sampleCompanies[companyIndex];
                 worksheet.Cell(i + 2, 4).Value = samplePositions[i % samplePositions.Length];
-                
+
                 if ((i + 1) % 2 == 0)
                 {
                     companyIndex++;
                     if (companyIndex >= sampleCompanies.Count)
                     {
-                        companyIndex = 0; 
+                        companyIndex = 0;
                     }
                 }
             }
@@ -186,7 +204,7 @@ public class ExcelConfigurationLoader
     }
 
     public static void SaveConfigurationToExcel(
-        MixerConfiguration config, 
+        MixerConfiguration config,
         string filePath,
         bool includeMetadata = true)
     {

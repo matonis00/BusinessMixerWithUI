@@ -51,13 +51,13 @@ public partial class NeededPairsViewModel : ViewModelBase
             {
                 var p1 = _navigationService.Configuration.Participants.FirstOrDefault(p => p.Id == id1);
                 var p2 = _navigationService.Configuration.Participants.FirstOrDefault(p => p.Id == id2);
-                
+
                 if (p1 != null && p2 != null)
                 {
                     NeededPairs.Add(new PairDisplay(id1, id2, $"{p1.FirstName} {p1.LastName}", $"{p2.FirstName} {p2.LastName}"));
                 }
             }
-            
+
             OnPropertyChanged(nameof(NeededPairsCountText));
         }
     }
@@ -82,8 +82,8 @@ public partial class NeededPairsViewModel : ViewModelBase
             $"{SelectedParticipant2.FirstName} {SelectedParticipant2.LastName}"
         );
 
-        if (!NeededPairs.Any(p => 
-            (p.Id1 == display.Id1 && p.Id2 == display.Id2) || 
+        if (!NeededPairs.Any(p =>
+            (p.Id1 == display.Id1 && p.Id2 == display.Id2) ||
             (p.Id1 == display.Id2 && p.Id2 == display.Id1)))
         {
             NeededPairs.Add(display);
@@ -99,7 +99,7 @@ public partial class NeededPairsViewModel : ViewModelBase
     private void RemoveRule(PairDisplay pair)
     {
         NeededPairs.Remove(pair);
-        _navigationService.Configuration?.NeededPairs.Remove((pair.Id1, pair.Id2));
+        _navigationService.Configuration?.RemoveNeededPair(pair.Id1, pair.Id2);
         OnPropertyChanged(nameof(NeededPairsCountText));
     }
 

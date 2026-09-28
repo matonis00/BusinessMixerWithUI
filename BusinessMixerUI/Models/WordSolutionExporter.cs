@@ -42,7 +42,7 @@ public class WordSolutionExporter
 
         // Tabela z uczestnikami
         var table = new Table();
-        
+
         // Właściwości tabeli
         var tableProperties = new TableProperties(
             new TableBorders(
@@ -63,7 +63,7 @@ public class WordSolutionExporter
         AddTableCell(headerRow, "Nazwisko", true);
         AddTableCell(headerRow, "Firma", true);
         AddTableCell(headerRow, "Stanowisko", true);
-        
+
         for (int round = 0; round < _solution.Arrangement.Count; round++)
         {
             AddTableCell(headerRow, $"Runda {round + 1}", true);
@@ -137,7 +137,7 @@ public class WordSolutionExporter
                 AddHeading3(body, $"Runda {roundIdx + 1}");
 
                 var tableElement = CreateParticipantTable();
-                
+
                 foreach (var participantId in table)
                 {
                     var participant = _config.Participants.First(p => p.Id == participantId);
@@ -197,7 +197,7 @@ public class WordSolutionExporter
                 AddHeading3(body, $"Stolik {tableIdx + 1}");
 
                 var tableElement = CreateParticipantTable();
-                
+
                 foreach (var participantId in table)
                 {
                     var participant = _config.Participants.First(p => p.Id == participantId);
@@ -224,7 +224,7 @@ public class WordSolutionExporter
     private int FindTableForParticipant(int participantId, int roundIndex)
     {
         var round = _solution.Arrangement[roundIndex];
-        
+
         for (int tableIdx = 0; tableIdx < round.Count; tableIdx++)
         {
             if (round[tableIdx].Contains(participantId))
@@ -239,12 +239,12 @@ public class WordSolutionExporter
     private void AddMetadataSection(Body body)
     {
         AddHeading2(body, "Informacje o rozwiązaniu");
-        
+
         AddParagraph(body, $"Status: {_solution.Message}");
         AddParagraph(body, $"Czas rozwiązywania: {_solution.SolveTimeSeconds:F2} sekund");
         AddParagraph(body, $"Powtórzone spotkania: {_solution.RepeatedMeetingsCount}");
         AddParagraph(body, "");
-        
+
         AddHeading3(body, "Konfiguracja");
         AddParagraph(body, $"Liczba uczestników: {_config.Participants.Count}");
         AddParagraph(body, $"Rozmiar stolika: {_config.TableSize}");
@@ -252,11 +252,11 @@ public class WordSolutionExporter
         AddParagraph(body, $"Liczba firm: {_config.Participants.Select(p => p.Company).Distinct().Count()}");
         AddParagraph(body, $"Zabronione pary: {_config.ForbiddenPairs.Count}");
         AddParagraph(body, "");
-        
+
         AddHeading3(body, "Statystyki");
         int totalTables = _solution.Arrangement.Sum(r => r.Count);
         AddParagraph(body, $"Łączna liczba stolików: {totalTables}");
-        
+
         var avgTableSize = _solution.Arrangement.SelectMany(r => r).Average(t => t.Count);
         AddParagraph(body, $"Średni rozmiar stolika: {avgTableSize:F1}");
         AddParagraph(body, $"Data wygenerowania: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
@@ -265,7 +265,7 @@ public class WordSolutionExporter
     private Table CreateParticipantTable()
     {
         var table = new Table();
-        
+
         var tableProperties = new TableProperties(
             new TableBorders(
                 new TopBorder { Val = BorderValues.Single, Size = 12 },
@@ -341,9 +341,9 @@ public class WordSolutionExporter
     private void AddTableCell(TableRow row, string text, bool isHeader = false)
     {
         var cell = new TableCell();
-        
+
         var paragraph = new Paragraph(new Run(new Text(text)));
-        
+
         if (isHeader)
         {
             var runProperties = new RunProperties(new Bold());
@@ -352,7 +352,7 @@ public class WordSolutionExporter
             ), 0);
             paragraph.GetFirstChild<Run>()?.InsertAt(runProperties, 0);
         }
-        
+
         cell.Append(paragraph);
         row.Append(cell);
     }

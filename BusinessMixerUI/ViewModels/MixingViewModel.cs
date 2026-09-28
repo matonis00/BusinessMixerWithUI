@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace BusinessMixerUI.ViewModels;
@@ -74,8 +75,9 @@ public partial class MixingViewModel : ViewModelBase
         _navigationService = navigationService;
     }
 
-    [RelayCommand]
-    private async Task Mix()
+    // IncludeCancelCommand generuje MixCancelCommand (aktywny tylko w trakcie Mix)
+    [RelayCommand(IncludeCancelCommand = true)]
+    private async Task Mix(CancellationToken cancellationToken)
     {
         if (_navigationService.Configuration == null)
             return;
@@ -90,11 +92,22 @@ public partial class MixingViewModel : ViewModelBase
             var adaptiveSolver = new AdaptiveMixerSolver(_navigationService.Configuration);
             var solution = await Task.Run(() => adaptiveSolver.SolveWithRelaxation(
                 timeLimitPerAttempt: 300,
-                maxAttempts: 4
+                maxAttempts: 4,
+                cancellationToken: cancellationToken
             ));
 
             _navigationService.Solution = solution;
             DisplayResult(solution);
+        }
+        catch (OperationCanceledException)
+        {
+            // Wynik anulowanego liczenia jest zawsze odrzucany
+            _navigationService.Solution = null;
+            StatusText = "⏹ Anulowano";
+            StatusMessage = "Miksowanie zostało przerwane. Żaden wynik nie został zapisany - uruchom miksowanie ponownie.";
+            StatusBackgroundColor = "#7F8C8D";
+            IsSuccess = false;
+            HasResult = true;
         }
         catch (Exception ex)
         {
@@ -166,7 +179,7 @@ public partial class MixingViewModel : ViewModelBase
             // Wygeneruj podgląd
             var sb = new StringBuilder();
             int previewRounds = Math.Min(2, solution.Arrangement.Count);
-            
+
             for (int r = 0; r < previewRounds; r++)
             {
                 sb.AppendLine($"═══ Runda {r + 1} ═══");
@@ -203,7 +216,7 @@ public partial class MixingViewModel : ViewModelBase
         if (_navigationService.Solution == null || _navigationService.Configuration == null)
             return;
 
-        var topLevel = Avalonia.Application.Current?.ApplicationLifetime is 
+        var topLevel = Avalonia.Application.Current?.ApplicationLifetime is
             Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
             ? desktop.MainWindow
             : null;
@@ -256,7 +269,7 @@ public partial class MixingViewModel : ViewModelBase
         if (_navigationService.Solution == null || _navigationService.Configuration == null)
             return;
 
-        var topLevel = Avalonia.Application.Current?.ApplicationLifetime is 
+        var topLevel = Avalonia.Application.Current?.ApplicationLifetime is
             Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
             ? desktop.MainWindow
             : null;
@@ -309,7 +322,7 @@ public partial class MixingViewModel : ViewModelBase
         if (_navigationService.Solution == null)
             return;
 
-        var topLevel = Avalonia.Application.Current?.ApplicationLifetime is 
+        var topLevel = Avalonia.Application.Current?.ApplicationLifetime is
             Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
             ? desktop.MainWindow
             : null;

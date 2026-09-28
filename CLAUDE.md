@@ -11,22 +11,29 @@ dotnet build BusinessMixerUI.sln                # Debug; includes Avalonia.Diagn
 dotnet build BusinessMixerUI.sln -c Release
 dotnet run --project BusinessMixerUI            # opens the GUI window (blocks until it is closed)
 dotnet publish BusinessMixerUI/BusinessMixerUI.csproj -p:PublishProfile=win-x64 -p:Version=0.1.0-local -o publish/win-x64   # same as release CI
+dotnet test BusinessMixerUI.sln                 # all tests (~1 s)
+dotnet test BusinessMixerUI.sln --filter "FullyQualifiedName~MixerConfigurationTests"               # one class
+dotnet test BusinessMixerUI.sln --filter "FullyQualifiedName~ForbiddenPairsViewModelTests.RemoveRule"  # one test
+dotnet format BusinessMixerUI.sln --verify-no-changes   # CI check; drop --verify-no-changes to fix
 ```
 
-- **There are no tests, no linter, no formatter and no CI.** Don't claim tests passed; the verification step is `dotnet build`.
-- A clean build currently prints existing warnings: CS8603 in `MixerSolution.cs` / `MixerConfiguration.cs` and NU1903 for the transitive `Tmds.DBus.Protocol`. Don't treat them as regressions, and don't add new ones.
+- A clean build has **0 warnings**. Nullable warnings are errors (`WarningsAsErrors=nullable` in both csproj files).
+- Tests: `BusinessMixerUI.Tests/` (xUnit 2), with `Models/` and `ViewModels/` folders, `<Type>Tests` classes and `Method_Scenario_Expected` names. Helpers are in `TestData.cs`: `TempFile.Excel(...)` builds small .xlsx files and `TestConfigs.Create(...)` builds configs. VMs are tested without Avalonia through `TestNavigation.WithConfiguration(...)`.
+- Solver tests use tiny instances (9 people, tables of 3, 2 rounds) and check the result with `SolutionValidator`. Keep new solver tests that small.
+- For bug fixes, write a failing test first.
+- `.editorconfig` enforces whitespace only. Style rules are suggestions, and imports aren't sorted. Don't add `dotnet_sort_system_directives_first`: it makes `dotnet format` reorder all usings.
 
 ## Architecture
 
-- Single project: `BusinessMixerUI/`. MVVM with CommunityToolkit.Mvvm.
+- App project: `BusinessMixerUI/`, tests: `BusinessMixerUI.Tests/`. MVVM with CommunityToolkit.Mvvm.
 - `Program.cs` → `App.OnFrameworkInitializationCompleted` → `MainWindow` (DataContext `MainWindowViewModel`).
 - `MainWindowViewModel.CurrentViewModel` is the current wizard step. `Views/MainWindow.axaml` maps each VM type to its View through **explicit `DataTemplate`s**. `ViewLocator` (registered in `App.axaml`) is only a fallback.
 - `NavigationService` (in `ViewModels/`) creates a **new** VM on every navigation and holds the shared wizard state: `Configuration` (`MixerConfiguration`) and `Solution` (`MixerSolution`). VMs keep no state between steps unless they write it there.
-- Wizard flow: `Start` → `SetupInput` (loads Excel into `Configuration`) → `SetupMixer` (writes TableSize/NumberOfRounds/AutoForbidSameCompany) → `ForbiddenPairs` → `NeededPairs` → `Mixing` (solve on `Task.Run`, then export).
+- Wizard flow: `Start` → `SetupInput` (loads Excel into `Configuration`) → `SetupMixer` (writes TableSize/NumberOfRounds/AutoForbidSameCompany, and generates or removes same-company forbidden pairs) → `ForbiddenPairs` → `NeededPairs` → `Mixing` (solve on `Task.Run`, can be cancelled, then export).
 - Domain logic lives in `Models/`:
   - `ExcelConfigurationLoader`: Excel ⇄ `MixerConfiguration` (ClosedXML).
-  - `MixerConfiguration`: participants, `ForbiddenPairs` / `NeededPairs` as `HashSet<(int,int)>` normalized to `(min,max)`, JSON via `*PairsList` shadow properties.
-  - `AdaptiveMixerSolver` → tries the strategies from `RelaxationLevel.CreateRelaxationHierarchy` in order → `BusinessMixerSolver` builds and solves a CP-SAT model (bool var per participant×round×table).
+  - `MixerConfiguration`: participants, `ForbiddenPairs` / `NeededPairs` as `HashSet<(int,int)>` normalized to `(min,max)`, JSON via `*PairsList` shadow properties. Always change pairs through `Add…`/`Remove…Pair`, never on the sets directly. They normalize with `NormalizePair` and ignore `(a,a)`.
+  - `AdaptiveMixerSolver` → tries the strategies from `RelaxationLevel.CreateRelaxationHierarchy` in order → `BusinessMixerSolver` builds and solves a CP-SAT model (bool var per participant×round×table). Both take a `CancellationToken`. Cancellation throws `OperationCanceledException`, which calls `CpSolver.StopSearch`, and the partial result is discarded.
   - `MixerSolution.Arrangement` is `List<round<List<table<List<participantId>>>>>`.
   - `ExcelSolutionExporter` / `WordSolutionExporter`: `ExportAll(baseFileName)` writes `_admin`, `_stoliki` and `_rundy` files.
   - `SolutionValidator` / `ValidationResult`: an independent checker. **It isn't wired into the UI.**
@@ -50,14 +57,15 @@ dotnet publish BusinessMixerUI/BusinessMixerUI.csproj -p:PublishProfile=win-x64 
 - MVVM: `[ObservableProperty]` on private `_camelCase` fields, `[RelayCommand]` on private methods (`Next`, `Back`, `Quit`, …), `partial void On<Prop>Changed` to raise dependent computed properties via `OnPropertyChanged(nameof(...))`.
 - Compiled bindings are on by default (`AvaloniaUseCompiledBindingsByDefault`). Every view needs `x:DataType`.
 - User-facing strings, exception messages and most comments are **Polish**. Identifiers are English. Keep that split.
-- Logging uses `Console.WriteLine` / `Debug.WriteLine`. VMs catch exceptions and show them in status properties (`StatusMessage`, `ExportStatus`); there are no dialogs.
+- Logging uses `Console.WriteLine` / `Debug.WriteLine`. VMs catch exceptions and show them to the user through status properties (`StatusMessage`, `ExportStatus`, `SetupInputViewModel.ErrorMessage`), rendered as coloured banners in the view. There are no dialogs.
+- To cancel an async command, use `[RelayCommand(IncludeCancelCommand = true)]` with a `CancellationToken` parameter, and bind the button to the generated `<Name>CancelCommand` (as `MixCancelCommand` does).
 - Long work runs in `Task.Run` from async relay commands, and file pickers come from `desktop.MainWindow.StorageProvider`.
 
 ## Gotchas
 
 - Participant `Id`s **must be 0..N-1** because they are used directly as indices into the solver's variables. The Excel loader assigns them sequentially; any other source must do the same.
-- The `BusinessMixerSolver` constructor calls `GenerateForbiddenPairsFromCompanies()`, which mutates the shared config. Same-company pairs that the user removed in the UI come back at solve time when `AutoForbidSameCompany` is true.
-- `ForbiddenPairsViewModel.RemoveRule` removes `(Id1, Id2)` exactly as displayed. Config pairs are stored normalized `(min,max)`, so the order matters.
+- Same-company forbidden pairs are generated in **one place only**: `SetupMixerViewModel.Next`. The solver, the ForbiddenPairs screen and `SolutionValidator` must use `Configuration.ForbiddenPairs` as given. Don't add another `GenerateForbiddenPairsFromCompanies()` call, or pairs the user removed will come back.
+- `PairDisplay` keeps the order in which the pair was clicked, so remove pairs through `RemoveForbiddenPair`/`RemoveNeededPair`, which normalize the order.
 - `SetupInputViewModel.LoadData` loads with hard-coded `tableSize=10, rounds=3`. `SetupMixerViewModel.Next` overwrites both values later.
 - The model size grows about P²·R·T, and `Mix` can run 4 × 300 s. Test with small participant files.
 - `Assets\**` is embedded as `AvaloniaResource`, so everything placed in `Assets/` ends up in the binary.
@@ -66,14 +74,14 @@ dotnet publish BusinessMixerUI/BusinessMixerUI.csproj -p:PublishProfile=win-x64 
 
 ## Working rules
 
-- Run `dotnet build BusinessMixerUI.sln` after changes, and make sure no new errors or warnings appear.
+- After changes, run `dotnet build`, `dotnet test` and `dotnet format --verify-no-changes`. All three must pass with 0 warnings, as in CI.
 - You can't drive the GUI from here. For UI changes, build the app and ask the user to check it manually.
-- Don't commit or push unless asked. The repo has no commits yet, so there is no established message style. Use short, imperative English subjects.
+- Don't commit or push unless asked. Commit messages in the history are short English phrases without prefixes (for example `Github Actions Workflow`). Keep formatting-only changes in separate commits.
 - Don't add packages, analyzers or formatter configs without asking.
 
 ## CI & releases
 
-- `.github/workflows/ci.yml` runs restore and a Release build on push and PR to `master`. Placeholders for `dotnet test` and `dotnet format` are commented in it.
+- `.github/workflows/ci.yml` runs on push and PR to `master`: restore, Release build, `dotnet test`, then `dotnet format --verify-no-changes`.
 - `.github/workflows/release.yml` runs on a `v*` tag or `workflow_dispatch` (with a `version` input).
   - Jobs: `version` → `build` (a matrix; currently only `win-x64` on `windows-latest`) → `release`, which writes `SHA256SUMS.txt` and runs `gh release create --generate-notes`. Only the `release` job has `contents: write`.
   - Versioning: tag `v1.2.3` → `-p:Version=1.2.3`, and a `-` suffix makes it a pre-release. The csproj default is `0.0.0-dev`.

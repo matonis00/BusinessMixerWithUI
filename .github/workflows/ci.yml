@@ -42,8 +42,8 @@ jobs:
       - name: Build
         run: dotnet build BusinessMixerUI.sln -c Release --no-restore
 
-      # - name: Test
-      #   run: dotnet test BusinessMixerUI.sln -c Release --no-build
+      - name: Test
+        run: dotnet test BusinessMixerUI.sln -c Release --no-build
 
-      # - name: Format check
-      #   run: dotnet format BusinessMixerUI.sln --verify-no-changes --no-restore
+      - name: Format check
+        run: dotnet format BusinessMixerUI.sln --verify-no-changes --no-restore
