@@ -5,3 +5,5 @@ riderModule.iml
 /_ReSharper.Caches/
 .idea/
 .claude/settings.local.json
+/publish/
+/dist/

@@ -6,6 +6,21 @@ The app honours forbidden pairs (for example, people from the same company) and 
 
 > The user interface is in Polish.
 
+## Download
+
+1. Go to [**Releases**](https://github.com/matonis00/BusinessMixerWithUI/releases/latest).
+2. Download `BusinessMixer-<version>-win-x64.zip`. Windows 10/11 x64 is currently the only supported platform.
+3. Unzip the archive and run `BusinessMixerUI.exe`. You don't need to install .NET because the runtime is bundled.
+
+Notes:
+- **SmartScreen:** the app isn't code-signed, so Windows may show "Windows protected your PC". Click **More info → Run anyway**.
+- **First launch is slower:** the exe unpacks its native libraries (OR-Tools, Skia) to `%TEMP%\.net\BusinessMixerUI` the first time it runs.
+- **Checksums:** every release includes a `SHA256SUMS.txt` file. To verify your download, run:
+  ```powershell
+  Get-FileHash .\BusinessMixer-<version>-win-x64.zip -Algorithm SHA256
+  ```
+- Versions whose tag contains a suffix (for example `v0.1.0-test`) are marked as **pre-releases**.
+
 ## Features
 
 - Import participants from an `.xlsx` file.
@@ -42,6 +57,14 @@ Release build:
 ```bash
 dotnet build BusinessMixerUI.sln -c Release
 ```
+
+Build the same self-contained single-file exe that the release workflow produces:
+
+```bash
+dotnet publish BusinessMixerUI/BusinessMixerUI.csproj -p:PublishProfile=win-x64 -p:Version=0.1.0-local -o publish/win-x64
+```
+
+> If Rider's Avalonia previewer is open, it locks `bin/Release/...`, and `dotnet build -c Release` fails with MSB3021/MSB3027. Close the previewer, or build with `-o <other dir>`.
 
 ## Usage
 
@@ -85,18 +108,39 @@ The app has no environment variables and no configuration files. You set everyth
 ## Tests, lint, formatting
 
 This repository doesn't have a test project, a linter or a formatter configuration yet.
+CI (`.github/workflows/ci.yml`) restores and builds in Release on every push and pull request to `master`.
 
-## Releases
+## Releasing a new version
 
-*Planned:* GitHub Releases built by a GitHub Actions workflow (a Windows x64 publish). Until then, build the app locally as described above.
+Releases are built by `.github/workflows/release.yml`. The workflow publishes a win-x64 build, zips it, adds `SHA256SUMS.txt`, and creates the GitHub release with auto-generated notes. The version comes from the tag (`v1.2.3` → `1.2.3`).
+
+```bash
+git checkout master
+git pull
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+You can also start it by hand: **Actions → Release → Run workflow**, then enter the version without the `v` (for example `1.2.3`). The workflow then creates the tag `v1.2.3` on the selected commit.
+
+Tags with a suffix, such as `v1.3.0-rc.1` or `v0.1.0-test`, are published as **pre-releases**.
+
+To delete a test release together with its tag:
+
+```bash
+gh release delete v0.1.0-test --cleanup-tag --yes
+git tag -d v0.1.0-test
+```
 
 ## Project structure
 
 ```
 BusinessMixerUI.sln
 global.json                  # .NET SDK pin
+.github/workflows/           # ci.yml (build), release.yml (publish + GitHub release)
 BusinessMixerUI/
-├── BusinessMixerUI.csproj   # net10.0 WinExe, package references
+├── BusinessMixerUI.csproj   # net10.0 WinExe, package references, default Version
+├── Properties/PublishProfiles/win-x64.pubxml  # self-contained single-file publish settings
 ├── Program.cs, App.axaml    # entry point, Avalonia app setup (Fluent theme, light)
 ├── ViewLocator.cs           # fallback VM -> View resolver
 ├── Assets/                  # icon and logo (embedded as AvaloniaResource)

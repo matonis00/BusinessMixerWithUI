@@ -10,6 +10,7 @@ dotnet restore BusinessMixerUI.sln
 dotnet build BusinessMixerUI.sln                # Debug; includes Avalonia.Diagnostics
 dotnet build BusinessMixerUI.sln -c Release
 dotnet run --project BusinessMixerUI            # opens the GUI window (blocks until it is closed)
+dotnet publish BusinessMixerUI/BusinessMixerUI.csproj -p:PublishProfile=win-x64 -p:Version=0.1.0-local -o publish/win-x64   # same as release CI
 ```
 
 - **There are no tests, no linter, no formatter and no CI.** Don't claim tests passed; the verification step is `dotnet build`.
@@ -70,8 +71,13 @@ dotnet run --project BusinessMixerUI            # opens the GUI window (blocks u
 - Don't commit or push unless asked. The repo has no commits yet, so there is no established message style. Use short, imperative English subjects.
 - Don't add packages, analyzers or formatter configs without asking.
 
-## Next focus
+## CI & releases
 
-The next task is a **GitHub Actions workflow that publishes a GitHub Release**, a Windows x64 build.
-- Reference: a previous local publish (`bin/Release/net10.0/win-x64/publish/`) produced a single-file `BusinessMixerUI.exe` (~100 MB) with the native DLLs next to it (`ortools.dll`, `google-ortools-native.dll`, `libscip.dll`, `highs.dll`, `libprotobuf.dll`, `abseil_dll.dll`, `re2.dll`, `libSkiaSharp.dll`, `libHarfBuzzSharp.dll`, `av_libglesv2.dll`, …), so the release artifact must ship the whole folder, for example as a zip.
-- Update the README "Releases" section once the workflow exists.
+- `.github/workflows/ci.yml` runs restore and a Release build on push and PR to `master`. Placeholders for `dotnet test` and `dotnet format` are commented in it.
+- `.github/workflows/release.yml` runs on a `v*` tag or `workflow_dispatch` (with a `version` input).
+  - Jobs: `version` → `build` (a matrix; currently only `win-x64` on `windows-latest`) → `release`, which writes `SHA256SUMS.txt` and runs `gh release create --generate-notes`. Only the `release` job has `contents: write`.
+  - Versioning: tag `v1.2.3` → `-p:Version=1.2.3`, and a `-` suffix makes it a pre-release. The csproj default is `0.0.0-dev`.
+- Publish settings (self-contained, single-file, `IncludeNativeLibrariesForSelfExtract`) live in `BusinessMixerUI/Properties/PublishProfiles/win-x64.pubxml`, not in the csproj. Putting `SelfContained` in the csproj would break RID-less `dotnet build` (NETSDK1031).
+- To add a platform: add the RID to `<RuntimeIdentifiers>` in the csproj, add a `<rid>.pubxml`, and add a matrix entry (use `archive: tar.gz` for Linux/macOS, built on a native runner).
+- Actions are pinned to commit SHAs with `# vX.Y.Z` comments. Keep that format when you bump them.
+- Rider's Avalonia previewer can lock `bin/Release`. If that happens, build with `-o <scratch dir>` rather than killing the previewer.

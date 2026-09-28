@@ -6,6 +6,11 @@
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <ApplicationIcon>Assets\app_icon.ico</ApplicationIcon>
+        <Product>Business Mixer</Product>
+        <!-- Overridden in CI from the git tag: -p:Version=1.2.3 -->
+        <Version>0.0.0-dev</Version>
+        <!-- Release targets; publish settings live in Properties/PublishProfiles/<rid>.pubxml -->
+        <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     </PropertyGroup>
 
     <ItemGroup>
