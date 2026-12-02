@@ -89,7 +89,7 @@ public partial class MixingViewModel : ViewModelBase
         {
             var adaptiveSolver = new AdaptiveMixerSolver(_navigationService.Configuration);
             var solution = await Task.Run(() => adaptiveSolver.SolveWithRelaxation(
-                timeLimitPerAttempt: 300,
+                timeLimitPerAttempt: 600,
                 maxAttempts: 4
             ));
 

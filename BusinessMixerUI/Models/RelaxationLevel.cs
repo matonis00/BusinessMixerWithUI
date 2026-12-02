@@ -21,18 +21,6 @@ public class RelaxationLevel
                 MaxTableSize = tableSize
             },
             
-            // Poziom 1: Elastyczne stoliki, wciąż max 1 spotkanie
-            new SolverStrategy(tableSize)
-            {
-                Name = "Elastyczne stoliki (max 1 spotkanie)",
-                AllowMultipleMeetings = false,
-                MaxMeetingsPerPair = 1,
-                MinimizeRepeatedMeetings = false,
-                RelaxTableSizes = true,
-                MinTableSize = Math.Max(2, tableSize - 2),
-                MaxTableSize = tableSize + 2
-            },
-            
             // Poziom 2: Do 2 spotkań, ale MINIMALIZUJ ich liczbę
             new SolverStrategy(tableSize)
             {
@@ -41,8 +29,8 @@ public class RelaxationLevel
                 MaxMeetingsPerPair = 2,
                 MinimizeRepeatedMeetings = true, // 🎯 TUTAJ!
                 RelaxTableSizes = true,
-                MinTableSize = Math.Max(2, tableSize - 2),
-                MaxTableSize = tableSize + 2
+                MinTableSize = Math.Max(2, tableSize - 1),
+                MaxTableSize = tableSize
             },
             
             // Poziom 3: Do 3 spotkań, również minimalizowane
@@ -53,8 +41,20 @@ public class RelaxationLevel
                 MaxMeetingsPerPair = 3,
                 MinimizeRepeatedMeetings = true,
                 RelaxTableSizes = true,
-                MinTableSize = 2,
-                MaxTableSize = tableSize + 3
+                MinTableSize = Math.Max(2, tableSize - 1),
+                MaxTableSize = tableSize
+            },
+            
+            // Poziom 4: Elastyczne stoliki, wciąż max 1 spotkanie
+            new SolverStrategy(tableSize)
+            {
+            Name = "Elastyczne stoliki (max 2 spotkanie)",
+            AllowMultipleMeetings = false,
+            MaxMeetingsPerPair = 2,
+            MinimizeRepeatedMeetings = false,
+            RelaxTableSizes = true,
+            MinTableSize = Math.Max(2, tableSize - 2),
+            MaxTableSize = tableSize + 2
             }
         };
     }
