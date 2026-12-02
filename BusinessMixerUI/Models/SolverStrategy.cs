@@ -9,7 +9,8 @@ public class SolverStrategy
     public bool RelaxTableSizes { get; set; }
     public int MinTableSize { get; set; } = 2;
     public int MaxTableSize { get; set; }
-    
+    public int? TimeLimitSeconds { get; set; }
+
     public SolverStrategy(int tableSize)
     {
         MaxTableSize = tableSize;

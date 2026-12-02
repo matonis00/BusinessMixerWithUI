@@ -18,9 +18,11 @@ public class RelaxationLevel
                 MinimizeRepeatedMeetings = false,
                 RelaxTableSizes = false,
                 MinTableSize = Math.Max(2, tableSize - 1),
-                MaxTableSize = tableSize
+                MaxTableSize = tableSize,
+                // Bez funkcji celu CP-SAT liczy do limitu, jeśli nie znajdzie rozwiązania
+                TimeLimitSeconds = 60
             },
-            
+
             // Poziom 2: Do 2 spotkań, ale MINIMALIZUJ ich liczbę
             new SolverStrategy(tableSize)
             {

@@ -221,7 +221,12 @@ public class BusinessMixerSolver
     else
     {
         solution.Success = false;
-        solution.Message = $"Status: {status}";
+        solution.Message = status switch
+        {
+            CpSolverStatus.Infeasible => "Brak rozwiązania (udowodnione)",
+            CpSolverStatus.Unknown => "Przekroczono limit czasu",
+            _ => $"Status: {status}"
+        };
     }
 
     return solution;
